@@ -1,0 +1,77 @@
+/**
+ * Resolves Node.js for Gradle (Android Studio does not load nvm/fnm shell PATH).
+ * Override via NODE_BINARY env var or android/node-binary.properties (gitignored).
+ */
+
+def parseNodeFromEnvFile(File envFile) {
+    if (!envFile.exists()) {
+        return null
+    }
+    def line = envFile.readLines().find { it.contains("NODE_BINARY") }
+    if (line == null) {
+        return null
+    }
+    def value = line.substring(line.indexOf("=") + 1).trim()
+    if (value.isEmpty() || value.contains("command -v")) {
+        return null
+    }
+    return value.replaceAll(/^["']|["']$/, "")
+}
+
+def findNodeBinary() {
+    def fromEnv = System.getenv("NODE_BINARY")
+    if (fromEnv != null && !fromEnv.isEmpty()) {
+        return fromEnv
+    }
+
+    def localProps = new File(rootDir, "node-binary.properties")
+    if (localProps.exists()) {
+        def props = new Properties()
+        localProps.withInputStream { props.load(it) }
+        def configured = props.getProperty("nodeBinary")
+        if (configured != null && !configured.isEmpty()) {
+            return configured
+        }
+    }
+
+    def fromXcodeLocal = parseNodeFromEnvFile(new File(rootDir, "../ios/.xcode.env.local"))
+    if (fromXcodeLocal != null) {
+        return fromXcodeLocal
+    }
+
+    def nvmRoot = new File(System.getProperty("user.home"), ".nvm/versions/node")
+    if (nvmRoot.isDirectory()) {
+        def versions = nvmRoot.listFiles()?.findAll { it.isDirectory() }?.sort()?.reverse()
+        if (versions != null && !versions.isEmpty()) {
+            def candidate = new File(versions[0], "bin/node")
+            if (candidate.exists()) {
+                return candidate.absolutePath
+            }
+        }
+    }
+
+    def fnmRoot = new File(System.getProperty("user.home"), ".local/share/fnm/node-versions")
+    if (fnmRoot.isDirectory()) {
+        def versions = fnmRoot.listFiles()?.findAll { it.isDirectory() }?.sort()?.reverse()
+        if (versions != null && !versions.isEmpty()) {
+            def candidate = new File(versions[0], "installation/bin/node")
+            if (candidate.exists()) {
+                return candidate.absolutePath
+            }
+        }
+    }
+
+    for (def candidate in ["/opt/homebrew/bin/node", "/usr/local/bin/node"]) {
+        if (new File(candidate).exists()) {
+            return candidate
+        }
+    }
+
+    return "node"
+}
+
+ext {
+    nodeExecutable = findNodeBinary()
+    npxExecutable = new File(new File(nodeExecutable).parent, "npx").absolutePath
+    REACT_NATIVE_NODE_MODULES_DIR = new File(rootDir, "../node_modules/react-native").absolutePath
+}

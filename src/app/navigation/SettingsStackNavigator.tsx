@@ -1,0 +1,34 @@
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+import type { SettingsStackParamList } from '@app/navigation/types';
+import { SecurityScreen } from '@features/settings/screens/SecurityScreen';
+import { SettingsScreen } from '@features/settings/screens/SettingsScreen';
+import { useT } from '@shared/i18n';
+import { useAppTheme } from '@shared/theme/useAppTheme';
+
+const Stack = createNativeStackNavigator<SettingsStackParamList>();
+
+export function SettingsStackNavigator() {
+  const { t } = useT();
+  const { colors, tokens } = useAppTheme();
+
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: tokens.colors.surface },
+        headerTintColor: colors.text,
+        headerShadowVisible: false,
+      }}>
+      <Stack.Screen
+        name="SettingsMain"
+        component={SettingsScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Security"
+        component={SecurityScreen}
+        options={{ title: t('settings.security') }}
+      />
+    </Stack.Navigator>
+  );
+}

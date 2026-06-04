@@ -1,0 +1,2 @@
+# Copy to node-binary.properties (gitignored) if Gradle still cannot find Node.
+# nodeBinary=/Users/you/.nvm/versions/node/v22.11.0/bin/node
