@@ -24,7 +24,11 @@ import { useBalance } from '@features/wallet/hooks/useBalance';
 import { HeroBackdrop } from '@shared/components/ui/HeroBackdrop';
 import { AppText } from '@shared/components/ui/AppText';
 import { useT } from '@shared/i18n';
-import { useWalletStore, type WalletNetwork } from '@shared/stores/walletStore';
+import { getChainConfig } from '@shared/chains/config';
+import { SUPPORTED_NETWORKS } from '@shared/chains/types';
+import type { WalletNetwork } from '@shared/chains/types';
+import { useActiveAccount } from '@shared/stores/accountsStore';
+import { useWalletStore } from '@shared/stores/walletStore';
 import { useAppTheme } from '@shared/theme/useAppTheme';
 
 type HomeNavigation = NativeStackNavigationProp<HomeStackParamList, 'HomeMain'>;
@@ -35,11 +39,6 @@ const QUICK_ACTIONS: { key: QuickActionKey; route: 'Send' | 'Receive' | null }[]
   { key: 'exchange', route: 'Send' },
   { key: 'history', route: null },
   { key: 'more', route: null },
-];
-
-const NETWORK_OPTIONS: { id: WalletNetwork; label: string }[] = [
-  { id: 'sepolia', label: 'Sepolia' },
-  { id: 'mainnet', label: 'ETH' },
 ];
 
 function maskAddress(address: string): string {
@@ -66,7 +65,8 @@ export function HomeScreen() {
   const { t } = useT();
   const { tokens, isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
-  const address = useWalletStore(state => state.address);
+  const active = useActiveAccount();
+  const address = active?.address ?? null;
   const network = useWalletStore(state => state.network);
   const switchNetwork = useWalletStore(state => state.switchNetwork);
   const { balanceUSD, isLoading, refetch } = useBalance();
@@ -95,12 +95,12 @@ export function HomeScreen() {
 
   const displayName = t('home.walletUser');
   const usdDisplay = balanceVisible ? formatUsdDisplay(balanceUSD) : '••••••';
-  const networkLabel = NETWORK_OPTIONS.find(n => n.id === network)?.label ?? 'ETH';
+  const networkLabel = getChainConfig(network).label;
 
   const cycleNetwork = () => {
-    const idx = NETWORK_OPTIONS.findIndex(n => n.id === network);
-    const next = NETWORK_OPTIONS[(idx + 1) % NETWORK_OPTIONS.length];
-    switchNetwork(next.id);
+    const idx = SUPPORTED_NETWORKS.indexOf(network);
+    const next = SUPPORTED_NETWORKS[(idx + 1) % SUPPORTED_NETWORKS.length] as WalletNetwork;
+    switchNetwork(next);
   };
 
   return (

@@ -15,6 +15,8 @@ import {
   SurfaceCard,
   TextField,
 } from '@shared/components/ui';
+import { getChainConfig } from '@shared/chains/config';
+import { useActiveAccount } from '@shared/stores/accountsStore';
 import { useWalletStore } from '@shared/stores/walletStore';
 import { spacing } from '@shared/theme/tokens';
 import { useAppTheme } from '@shared/theme/useAppTheme';
@@ -46,7 +48,8 @@ function formatBalance(eth: string): string {
 export function SendScreen() {
   const navigation = useNavigation<SendNavigation>();
   const { tokens } = useAppTheme();
-  const walletAddress = useWalletStore(state => state.address);
+  const active = useActiveAccount();
+  const walletAddress = active?.address ?? null;
   const network = useWalletStore(state => state.network);
   const { balanceEth } = useBalance();
   const { ethPriceUSD } = useEthPrice();
@@ -61,7 +64,9 @@ export function SendScreen() {
   const isAddressValid = toAddress.trim().length > 0 && addressError === undefined;
   const isAmountEmpty = amountEth.trim().length === 0;
   const canProceed = isAddressValid && !isAmountEmpty;
-  const networkLabel = network === 'mainnet' ? 'Ethereum' : 'Sepolia';
+  const chain = getChainConfig(network);
+  const networkLabel = chain.label;
+  const nativeSymbol = chain.nativeSymbol;
 
   const handleEstimateGas = async (): Promise<GasFeeEstimate | null> => {
     if (!canProceed) {
@@ -124,7 +129,7 @@ export function SendScreen() {
   return (
     <FlowScreen
       title="Send"
-      subtitle={`Send ETH on ${networkLabel}`}
+      subtitle={`Send ${nativeSymbol} on ${networkLabel}`}
       headerExtra={
         <View
           style={[
@@ -140,7 +145,7 @@ export function SendScreen() {
         <>
           <AppText variant="caption" color="textMutedOnSheet" align="center">
             {gasEstimate
-              ? `Total ≈ ${gasEstimate.totalCostEth} ETH incl. gas`
+              ? `Total ≈ ${gasEstimate.totalCostEth} ${nativeSymbol} incl. gas`
               : 'Fees are estimated when you continue'}
           </AppText>
           <Button
@@ -182,7 +187,7 @@ export function SendScreen() {
               Available
             </AppText>
             <AppText variant="h3" color="textOnSheet" weight="bold">
-              {formatBalance(balanceEth)} ETH
+              {formatBalance(balanceEth)} {nativeSymbol}
             </AppText>
           </View>
           <Pressable
@@ -221,7 +226,7 @@ export function SendScreen() {
         />
 
         <TextField
-          label="Amount (ETH)"
+          label={`Amount (${nativeSymbol})`}
           placeholder="0.0"
           keyboardType="decimal-pad"
           value={amountEth}
@@ -245,14 +250,14 @@ export function SendScreen() {
           <AppText variant="label" color="textOnSheet" weight="bold">
             Fee breakdown
           </AppText>
-          <FeeRow label="Network fee" value={`${gasEstimate.gasCostEth} ETH`} />
+          <FeeRow label="Network fee" value={`${gasEstimate.gasCostEth} ${nativeSymbol}`} />
           <FeeRow label="Fee (USD)" value={`$${gasEstimate.gasCostUSD}`} />
           <View
             style={[styles.divider, { backgroundColor: tokens.colors.cardBorder }]}
           />
           <FeeRow
             label="Total (amount + gas)"
-            value={`${gasEstimate.totalCostEth} ETH`}
+            value={`${gasEstimate.totalCostEth} ${nativeSymbol}`}
             bold
           />
           {!gasEstimate.isAffordable ? (

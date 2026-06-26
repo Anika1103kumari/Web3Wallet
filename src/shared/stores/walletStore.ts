@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-export type WalletNetwork = 'sepolia' | 'mainnet';
+import { SUPPORTED_NETWORKS, type WalletNetwork } from '@shared/chains/types';
+
+export type { WalletNetwork } from '@shared/chains/types';
 
 export interface WalletState {
   address: string | null;
@@ -58,8 +60,15 @@ export const useWalletStore = create<WalletStore>()(
       }),
       // After app restart, require unlock again if a wallet exists.
       onRehydrateStorage: () => state => {
+        const patch: Partial<WalletState> = {};
         if (state?.isWalletCreated) {
-          useWalletStore.setState({ isLocked: true });
+          patch.isLocked = true;
+        }
+        if (state?.network && !SUPPORTED_NETWORKS.includes(state.network)) {
+          patch.network = 'sepolia';
+        }
+        if (Object.keys(patch).length > 0) {
+          useWalletStore.setState(patch);
         }
       },
     },

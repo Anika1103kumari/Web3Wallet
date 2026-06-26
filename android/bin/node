@@ -1,0 +1,49 @@
+#!/bin/sh
+# Gradle-safe Node launcher (Android Studio does not load nvm/fnm shell PATH).
+# Prepended to PATH via gradlew and settings.gradle so bare `node` resolves here.
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ANDROID_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+if [ -f "$ANDROID_DIR/node-binary.properties" ]; then
+  NODE="$(grep '^nodeBinary=' "$ANDROID_DIR/node-binary.properties" | head -1 | cut -d= -f2- | tr -d '\r' | sed 's/^["'\'']//;s/["'\'']$//')"
+  if [ -n "$NODE" ] && [ -x "$NODE" ]; then
+    exec "$NODE" "$@"
+  fi
+fi
+
+if [ -n "$NODE_BINARY" ] && [ -x "$NODE_BINARY" ]; then
+  exec "$NODE_BINARY" "$@"
+fi
+
+if [ -f "$ANDROID_DIR/../ios/.xcode.env.local" ]; then
+  # shellcheck disable=SC1091
+  . "$ANDROID_DIR/../ios/.xcode.env.local"
+  if [ -n "$NODE_BINARY" ] && [ -x "$NODE_BINARY" ]; then
+    exec "$NODE_BINARY" "$@"
+  fi
+fi
+
+if [ -d "$HOME/.nvm/versions/node" ]; then
+  for ver in $(ls -1 "$HOME/.nvm/versions/node" 2>/dev/null | sed 's/^v//' | sort -t. -k1,1nr -k2,2nr -k3,3nr); do
+    major=$(echo "$ver" | cut -d. -f1)
+    minor=$(echo "$ver" | cut -d. -f2)
+    candidate="$HOME/.nvm/versions/node/v$ver/bin/node"
+    if [ ! -x "$candidate" ]; then
+      candidate="$HOME/.nvm/versions/node/$ver/bin/node"
+    fi
+    if [ -x "$candidate" ] && { [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 11 ]; }; }; then
+      exec "$candidate" "$@"
+    fi
+  done
+fi
+
+for candidate in /opt/homebrew/bin/node /usr/local/bin/node; do
+  if [ -x "$candidate" ]; then
+    exec "$candidate" "$@"
+  fi
+done
+
+exec node "$@"

@@ -1,21 +1,28 @@
 import {
-  ALCHEMY_URL,
-  CHAIN_ID,
+  BSC_RPC_URL,
+  BSC_TESTNET_RPC_URL,
   COINGECKO_URL,
-  NETWORK,
+  ETH_MAINNET_RPC_URL,
+  ETH_SEPOLIA_RPC_URL,
+  POLYGON_AMOY_RPC_URL,
+  POLYGON_RPC_URL,
 } from '@env';
 
+function requireEnv(value: string | undefined, name: string): string {
+  if (!value) {
+    throw new Error(`Missing ${name} in .env`);
+  }
+  return value;
+}
+
 export const ENV = {
-  ALCHEMY_URL: (() => {
-    if (!ALCHEMY_URL) throw new Error('Missing ALCHEMY_URL in .env');
-    return ALCHEMY_URL;
-  })(),
-  COINGECKO_URL: (() => {
-    if (!COINGECKO_URL) throw new Error('Missing COINGECKO_URL in .env');
-    return COINGECKO_URL;
-  })(),
-  NETWORK: (NETWORK || 'sepolia') as 'sepolia' | 'mainnet',
-  CHAIN_ID: Number(CHAIN_ID || 11155111),
+  ETH_SEPOLIA_RPC_URL: requireEnv(ETH_SEPOLIA_RPC_URL, 'ETH_SEPOLIA_RPC_URL'),
+  ETH_MAINNET_RPC_URL: requireEnv(ETH_MAINNET_RPC_URL, 'ETH_MAINNET_RPC_URL'),
+  POLYGON_RPC_URL: requireEnv(POLYGON_RPC_URL, 'POLYGON_RPC_URL'),
+  POLYGON_AMOY_RPC_URL: requireEnv(POLYGON_AMOY_RPC_URL, 'POLYGON_AMOY_RPC_URL'),
+  BSC_RPC_URL: requireEnv(BSC_RPC_URL, 'BSC_RPC_URL'),
+  BSC_TESTNET_RPC_URL: requireEnv(BSC_TESTNET_RPC_URL, 'BSC_TESTNET_RPC_URL'),
+  COINGECKO_URL: requireEnv(COINGECKO_URL, 'COINGECKO_URL'),
 } as const;
 
 /** BIP-44 derivation path for the first Ethereum account (not loaded from .env). */

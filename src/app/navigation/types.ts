@@ -15,6 +15,8 @@ export type HomeStackParamList = {
 export type SettingsStackParamList = {
   SettingsMain: undefined;
   Security: undefined;
+  Accounts: undefined;
+  ImportAccount: undefined;
 };
 
 export type MainTabParamList = {

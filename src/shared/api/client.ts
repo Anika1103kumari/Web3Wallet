@@ -1,6 +1,6 @@
-import { ENV } from '@config/env';
 import { getChainConfig } from '@shared/chains/config';
-import type { WalletNetwork } from '@shared/stores/walletStore';
+import { getRpcUrl } from '@shared/chains/rpc';
+import type { WalletNetwork } from '@shared/chains/types';
 import {
   createPublicClient,
   formatEther,
@@ -13,7 +13,7 @@ import {
 /** One read-only client per network (reused for balance queries). */
 const clients: Partial<Record<WalletNetwork, PublicClient>> = {};
 
-/** Returns a viem client for the given network (Sepolia or Mainnet). */
+/** Returns a viem client for the given network. */
 export function getPublicClient(network: WalletNetwork): PublicClient {
   const existing = clients[network];
   if (existing) {
@@ -23,14 +23,14 @@ export function getPublicClient(network: WalletNetwork): PublicClient {
   const { chain } = getChainConfig(network);
   const client = createPublicClient({
     chain,
-    transport: http(ENV.ALCHEMY_URL),
+    transport: http(getRpcUrl(network)),
   });
   clients[network] = client;
   return client;
 }
 
-/** Reads native ETH balance for an address on the selected network. */
-export async function getEthBalance(
+/** Reads native coin balance for an address on the selected network. */
+export async function getNativeBalance(
   address: string,
   network: WalletNetwork,
 ): Promise<string> {
@@ -39,6 +39,9 @@ export async function getEthBalance(
   const balanceWei = await client.getBalance({ address: checksummed });
   return formatEther(balanceWei);
 }
+
+/** @deprecated Use getNativeBalance — kept for existing call sites. */
+export const getEthBalance = getNativeBalance;
 
 /** Latest block number — useful for health checks later. */
 export async function getLatestBlock(network: WalletNetwork): Promise<bigint> {

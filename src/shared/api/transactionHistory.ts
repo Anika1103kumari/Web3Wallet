@@ -1,5 +1,6 @@
-import { ENV } from '@config/env';
-import type { WalletNetwork } from '@shared/stores/walletStore';
+import { getChainConfig } from '@shared/chains/config';
+import { getRpcUrl } from '@shared/chains/rpc';
+import type { WalletNetwork } from '@shared/chains/types';
 import { formatEther } from 'viem';
 
 /** One row shown on the home transaction list. */
@@ -24,9 +25,13 @@ type AlchemyTransfersResult = {
   transfers: AlchemyTransfer[];
 };
 
-/** Calls Alchemy JSON-RPC (used for transaction history). */
-async function alchemyRequest<T>(method: string, params: unknown): Promise<T> {
-  const response = await fetch(ENV.ALCHEMY_URL, {
+/** Calls Alchemy-compatible JSON-RPC for transaction history. */
+async function alchemyRequest<T>(
+  network: WalletNetwork,
+  method: string,
+  params: unknown,
+): Promise<T> {
+  const response = await fetch(getRpcUrl(network), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -43,7 +48,7 @@ async function alchemyRequest<T>(method: string, params: unknown): Promise<T> {
   };
 
   if (json.error) {
-    throw new Error(json.error.message ?? 'Alchemy request failed');
+    throw new Error(json.error.message ?? 'RPC request failed');
   }
 
   return json.result as T;
@@ -78,17 +83,21 @@ function mapTransfer(
   };
 }
 
-/** Loads recent incoming and outgoing ETH transfers for an address. */
+/** Loads recent incoming and outgoing native transfers for an address. */
 export async function fetchRecentTransactions(
   address: string,
   network: WalletNetwork,
   maxCount = 20,
 ): Promise<WalletTransaction[]> {
+  if (!getChainConfig(network).supportsAlchemyHistory) {
+    return [];
+  }
+
   try {
     const maxHex = `0x${maxCount.toString(16)}`;
 
     const [sent, received] = await Promise.all([
-      alchemyRequest<AlchemyTransfersResult>('alchemy_getAssetTransfers', {
+      alchemyRequest<AlchemyTransfersResult>(network, 'alchemy_getAssetTransfers', {
         fromBlock: '0x0',
         toBlock: 'latest',
         fromAddress: address,
@@ -96,7 +105,7 @@ export async function fetchRecentTransactions(
         withMetadata: true,
         maxCount: maxHex,
       }),
-      alchemyRequest<AlchemyTransfersResult>('alchemy_getAssetTransfers', {
+      alchemyRequest<AlchemyTransfersResult>(network, 'alchemy_getAssetTransfers', {
         fromBlock: '0x0',
         toBlock: 'latest',
         toAddress: address,
@@ -111,10 +120,8 @@ export async function fetchRecentTransactions(
       .map(item => mapTransfer(item, address))
       .filter((item): item is WalletTransaction => item !== null);
 
-    // Newest first
     mapped.sort((a, b) => b.timestamp - a.timestamp);
 
-    // Remove duplicates (same hash can appear twice)
     const seen = new Set<string>();
     const unique: WalletTransaction[] = [];
     for (const tx of mapped) {
@@ -126,7 +133,6 @@ export async function fetchRecentTransactions(
 
     return unique.slice(0, maxCount);
   } catch {
-    // If Alchemy fails (wrong URL, no history API), show empty list instead of crashing.
     return [];
   }
 }

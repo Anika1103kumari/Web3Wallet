@@ -310,6 +310,18 @@ export function SettingsScreen() {
           }
         />
 
+        <SettingRow
+          icon="👛"
+          label={t('settings.accounts')}
+          onPress={() => navigation.navigate('Accounts')}
+          themedStyles={themedStyles}
+          right={
+            <AppText variant="body" color="textMuted">
+              ›
+            </AppText>
+          }
+        />
+
         <AppText variant="caption" color="textMuted" style={themedStyles.sectionHeader}>
           {t('settings.about')}
         </AppText>

@@ -21,3 +21,17 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+apply from: file("fix-reanimated-prefab.gradle")
+
+// Propagate node PATH to Exec tasks (Reanimated/Worklets use providers.exec; PATH injection in settings.gradle covers those).
+subprojects { subproject ->
+    subproject.tasks.withType(org.gradle.api.tasks.Exec).configureEach { execTask ->
+        def nodeExec = rootProject.ext.nodeExecutable
+        if (nodeExec != null && nodeExec != "node") {
+            def nodeDir = new File(nodeExec as String).parent
+            def current = execTask.environment["PATH"] ?: System.getenv("PATH") ?: ""
+            execTask.environment("PATH", "$nodeDir${File.pathSeparator}$current")
+            execTask.environment("NODE_BINARY", nodeExec)
+        }
+    }
+}

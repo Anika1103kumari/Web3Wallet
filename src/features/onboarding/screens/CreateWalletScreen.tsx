@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { generateMnemonic, walletFromMnemonic } from '@crypto/wallet';
-import { savePrivateKey } from '@services/keychain';
+import { savePrivateKeyForAccount } from '@services/keychain';
 import { AppText, Button, Screen } from '@shared/components/ui';
+import { createAccountId, useAccountsStore } from '@shared/stores/accountsStore';
 import { useWalletStore } from '@shared/stores/walletStore';
 import { radii, spacing } from '@shared/theme/tokens';
 import { useAppTheme } from '@shared/theme/useAppTheme';
@@ -13,6 +14,8 @@ export function CreateWalletScreen() {
   const setAddress = useWalletStore(state => state.setAddress);
   const setIsWalletCreated = useWalletStore(state => state.setIsWalletCreated);
   const unlock = useWalletStore(state => state.unlock);
+  const addAccount = useAccountsStore(state => state.addAccount);
+  const setActiveAccountId = useAccountsStore(state => state.setActiveAccountId);
 
   const [mnemonic] = useState(() => generateMnemonic());
   const [hasConfirmedBackup, setHasConfirmedBackup] = useState(false);
@@ -47,7 +50,16 @@ export function CreateWalletScreen() {
     setIsSaving(true);
     try {
       const { address, privateKey } = walletFromMnemonic(mnemonic);
-      await savePrivateKey(privateKey);
+      const accountId = createAccountId('acc');
+      await savePrivateKeyForAccount(accountId, privateKey);
+      addAccount({
+        id: accountId,
+        address,
+        type: 'mnemonic',
+        createdAt: Date.now(),
+        label: 'Wallet 1',
+      });
+      setActiveAccountId(accountId);
       setAddress(address);
       setIsWalletCreated(true);
       unlock();

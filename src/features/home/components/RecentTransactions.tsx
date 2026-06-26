@@ -2,7 +2,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-n
 
 import { useTransactions } from '@features/wallet/hooks/useTransactions';
 import { AppText } from '@shared/components/ui/AppText';
-import { getExplorerTxLink } from '@shared/chains/config';
+import { getChainConfig, getExplorerTxLink } from '@shared/chains/config';
 import type { WalletTransaction } from '@shared/api/transactionHistory';
 import { useT } from '@shared/i18n';
 import { useWalletStore } from '@shared/stores/walletStore';
@@ -78,7 +78,7 @@ function TransactionRow({ tx, onPress }: TxRowProps) {
           {formatAmount(tx.amountEth)}
         </AppText>
         <AppText variant="caption" style={{ color: tokens.colors.textMutedOnSheet }}>
-          ETH
+          {nativeSymbol}
         </AppText>
       </View>
     </Pressable>
@@ -89,6 +89,7 @@ export function RecentTransactions() {
   const { t } = useT();
   const { tokens } = useAppTheme();
   const network = useWalletStore(state => state.network);
+  const nativeSymbol = getChainConfig(network).nativeSymbol;
   const { data: transactions = [], isLoading, isError, refetch } = useTransactions();
 
   return (

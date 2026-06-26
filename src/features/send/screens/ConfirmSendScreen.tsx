@@ -8,8 +8,9 @@ import type { HomeStackParamList } from '@app/navigation/types';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { mapTransactionError, sendETH } from '@crypto/transactions';
-import { getPrivateKey } from '@services/keychain';
-import { getExplorerTxLink } from '@shared/chains/config';
+import { useActiveAccount } from '@shared/stores/accountsStore';
+import { getPrivateKey, getPrivateKeyForAccount } from '@services/keychain';
+import { getChainConfig, getExplorerTxLink } from '@shared/chains/config';
 import { queryKeys } from '@shared/api/queryKeys';
 import { AppText, Button, FlowScreen, SurfaceCard } from '@shared/components/ui';
 import { useWalletStore } from '@shared/stores/walletStore';
@@ -36,7 +37,9 @@ export function ConfirmSendScreen() {
   const { tokens } = useAppTheme();
   const queryClient = useQueryClient();
   const network = useWalletStore(state => state.network);
-  const walletAddress = useWalletStore(state => state.address);
+  const active = useActiveAccount();
+  const walletAddress = active?.address ?? null;
+  const nativeSymbol = getChainConfig(network).nativeSymbol;
 
   const { toAddress, amountEth, gasCostEth } = route.params;
   const totalEth = addEthAmount(amountEth, gasCostEth);
@@ -50,7 +53,8 @@ export function ConfirmSendScreen() {
     setErrorMessage(null);
 
     try {
-      const privateKey = await getPrivateKey();
+      const privateKey =
+        active?.id ? await getPrivateKeyForAccount(active.id) : await getPrivateKey();
       if (privateKey === null) {
         throw new Error('Wallet key not available');
       }
@@ -109,13 +113,13 @@ export function ConfirmSendScreen() {
             You send
           </AppText>
           <AppText variant="h1" color="textOnSheet" weight="bold" style={styles.amount}>
-            {amountEth} ETH
+            {amountEth} {nativeSymbol}
           </AppText>
         </View>
         <View style={[styles.divider, { backgroundColor: tokens.colors.cardBorder }]} />
         <SummaryRow label="To" value={toAddress} mono />
-        <SummaryRow label="Network fee" value={`${gasCostEth} ETH`} />
-        <SummaryRow label="Total debited" value={`${totalEth} ETH`} bold />
+        <SummaryRow label="Network fee" value={`${gasCostEth} ${nativeSymbol}`} />
+        <SummaryRow label="Total debited" value={`${totalEth} ${nativeSymbol}`} bold />
       </SurfaceCard>
 
       {errorMessage !== null ? (

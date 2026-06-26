@@ -2,10 +2,16 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { SafeInsetsView } from '@shared/components/ui/SafeInsetsView';
 
-import { getPrivateKey } from '@services/keychain';
+import { ensureAccountMetadataForLegacyKey } from '@app/bootstrap/migrateLegacyWalletToAccounts';
+import {
+  getPrivateKey,
+  getPrivateKeyForAccount,
+  savePrivateKeyForAccount,
+} from '@services/keychain';
 import { AppText } from '@shared/components/ui/AppText';
 import { Button } from '@shared/components/ui/Button';
 import { useT } from '@shared/i18n';
+import { useActiveAccount } from '@shared/stores/accountsStore';
 import { useWalletStore } from '@shared/stores/walletStore';
 import { useAppTheme } from '@shared/theme/useAppTheme';
 
@@ -17,17 +23,30 @@ export function LockScreen() {
   const { t } = useT();
   const { tokens } = useAppTheme();
   const unlock = useWalletStore(state => state.unlock);
-  const address = useWalletStore(state => state.address);
+  const activeAccount = useActiveAccount();
   const [isUnlocking, setIsUnlocking] = useState(false);
 
-  const shortAddress = address
-    ? `${address.slice(0, 6)}…${address.slice(-4)}`
+  const shortAddress = activeAccount?.address
+    ? `${activeAccount.address.slice(0, 6)}…${activeAccount.address.slice(-4)}`
     : '';
 
   const handleUnlock = useCallback(async () => {
     setIsUnlocking(true);
     try {
-      const privateKey = await getPrivateKey();
+      let privateKey: string | null = null;
+
+      if (activeAccount?.id) {
+        privateKey = await getPrivateKeyForAccount(activeAccount.id);
+      }
+
+      if (!privateKey) {
+        privateKey = await getPrivateKey();
+        if (privateKey) {
+          const accountId = ensureAccountMetadataForLegacyKey(privateKey);
+          await savePrivateKeyForAccount(accountId, privateKey);
+        }
+      }
+
       if (!privateKey) {
         Alert.alert(t('lock.errorTitle'), t('lock.noWallet'));
         return;
@@ -38,7 +57,7 @@ export function LockScreen() {
     } finally {
       setIsUnlocking(false);
     }
-  }, [t, unlock]);
+  }, [activeAccount, t, unlock]);
 
   return (
     <SafeInsetsView

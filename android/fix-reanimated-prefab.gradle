@@ -1,0 +1,43 @@
+/**
+ * Reanimated can configure CMake before Worklets prefab includes libworklets.so,
+ * causing undefined worklets:: symbols at link time (header-only prefab cache).
+ * See: https://github.com/software-mansion/react-native-reanimated/issues/7896
+ */
+def touchReanimatedPrefabConfig(File reanimatedDir) {
+    def cxxDir = new File(reanimatedDir, ".cxx")
+    if (!cxxDir.isDirectory()) {
+        return
+    }
+
+    cxxDir.eachDir { variantDir ->
+        variantDir.eachDir { hashDir ->
+            ["armeabi-v7a", "x86", "arm64-v8a", "x86_64"].each { abi ->
+                def prefabFile = new File(hashDir, "${abi}/prefab_config.json")
+                if (prefabFile.exists()) {
+                    prefabFile.setLastModified(System.currentTimeMillis())
+                }
+            }
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    def workletsProject = rootProject.findProject(":react-native-worklets")
+    def reanimatedProject = rootProject.findProject(":react-native-reanimated")
+
+    if (workletsProject == null || reanimatedProject == null) {
+        return
+    }
+
+    workletsProject.tasks.matching { it.name ==~ /prefab.+Package.*/ }.configureEach { prefabTask ->
+        prefabTask.doLast {
+            touchReanimatedPrefabConfig(reanimatedProject.projectDir)
+        }
+    }
+
+    workletsProject.tasks.matching { it.name ==~ /externalNativeBuild.+/ }.configureEach { nativeTask ->
+        reanimatedProject.tasks.matching { it.name ==~ /externalNativeBuild.+/ }.configureEach { reanimatedNativeTask ->
+            reanimatedNativeTask.dependsOn(nativeTask)
+        }
+    }
+}

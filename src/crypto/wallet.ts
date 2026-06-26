@@ -1,5 +1,7 @@
+import { HDKey } from '@scure/bip32';
 import * as bip39 from 'bip39';
-import { HDNodeWallet, Wallet } from 'ethers';
+import { bytesToHex, type Hex } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 
 import { DERIVATION_PATH } from '@config/env';
 
@@ -8,6 +10,21 @@ export type MnemonicWallet = {
   address: string;
   privateKey: string;
 };
+
+function normalizePrivateKey(privateKey: string): Hex {
+  const trimmed = privateKey.trim();
+  return (trimmed.startsWith('0x') ? trimmed : `0x${trimmed}`) as Hex;
+}
+
+function derivePrivateKeyFromMnemonic(mnemonic: string): Hex {
+  const seed = bip39.mnemonicToSeedSync(mnemonic.trim());
+  const hd = HDKey.fromMasterSeed(seed);
+  const child = hd.derive(DERIVATION_PATH);
+  if (!child.privateKey) {
+    throw new Error('Failed to derive private key from mnemonic');
+  }
+  return bytesToHex(child.privateKey);
+}
 
 /**
  * Creates a new 12-word BIP-39 mnemonic from cryptographically secure random entropy.
@@ -36,10 +53,11 @@ export function walletFromMnemonic(mnemonic: string): MnemonicWallet {
     throw new Error('Invalid BIP-39 mnemonic');
   }
 
-  const hdWallet = HDNodeWallet.fromPhrase(normalized, DERIVATION_PATH);
+  const privateKey = derivePrivateKeyFromMnemonic(normalized);
+  const account = privateKeyToAccount(privateKey);
   return {
-    address: hdWallet.address,
-    privateKey: hdWallet.privateKey,
+    address: account.address,
+    privateKey,
   };
 }
 
@@ -48,6 +66,5 @@ export function walletFromMnemonic(mnemonic: string): MnemonicWallet {
  * Helpful when you already store the key (e.g. in Keychain) and only need the public address.
  */
 export function getAddressFromPrivateKey(privateKey: string): string {
-  const wallet = new Wallet(privateKey.trim());
-  return wallet.address;
+  return privateKeyToAccount(normalizePrivateKey(privateKey)).address;
 }

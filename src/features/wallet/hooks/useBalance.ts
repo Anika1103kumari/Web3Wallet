@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { getEthBalance } from '@shared/api/client';
 import { queryKeys } from '@shared/api/queryKeys';
+import { useActiveAccount } from '@shared/stores/accountsStore';
 import { useWalletStore } from '@shared/stores/walletStore';
 
 import { useEthPrice } from './useEthPrice';
@@ -17,7 +18,8 @@ export type UseBalanceResult = {
 
 /** Loads ETH balance + USD value for the active wallet and network. */
 export function useBalance(): UseBalanceResult {
-  const address = useWalletStore(state => state.address);
+  const active = useActiveAccount();
+  const address = active?.address ?? null;
   const network = useWalletStore(state => state.network);
   const { ethPriceUSD, isLoading: isEthPriceLoading } = useEthPrice();
 

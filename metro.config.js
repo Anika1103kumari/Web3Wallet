@@ -26,6 +26,16 @@ const defaultConfig = getDefaultConfig(projectRoot);
 const config = {
   resolver: {
     resolveRequest: (context, moduleName, platform) => {
+      // @noble/hashes 1.x exports "./crypto" but internal code imports "./crypto.js".
+      // Rewrite so Metro finds the correct exports entry and suppresses the warning.
+      if (moduleName.endsWith('@noble/hashes/crypto.js')) {
+        return context.resolveRequest(
+          context,
+          moduleName.replace('/crypto.js', '/crypto'),
+          platform,
+        );
+      }
+
       for (const [alias, aliasPath] of Object.entries(aliases)) {
         if (moduleName === alias || moduleName.startsWith(`${alias}/`)) {
           const filePath = moduleName.replace(alias, aliasPath);

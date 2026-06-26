@@ -1,15 +1,19 @@
-import { JsonRpcProvider, Wallet } from 'ethers';
 import {
+  createWalletClient,
   formatEther,
   getAddress,
+  http,
   isAddress,
   parseEther,
   type Address,
+  type Hex,
 } from 'viem';
+import { privateKeyToAccount } from 'viem/accounts';
 
-import { ENV } from '@config/env';
-import { getEthBalance, getPublicClient } from '@shared/api/client';
-import type { WalletNetwork } from '@shared/stores/walletStore';
+import { getChainConfig } from '@shared/chains/config';
+import { getRpcUrl } from '@shared/chains/rpc';
+import type { WalletNetwork } from '@shared/chains/types';
+import { getNativeBalance, getPublicClient } from '@shared/api/client';
 
 /** Estimated costs for an outgoing ETH transfer. */
 export type GasFeeEstimate = {
@@ -87,7 +91,7 @@ export async function estimateGasFee(
 
   let isAffordable = true;
   if (fromAddress && isAddress(fromAddress)) {
-    const balanceEth = await getEthBalance(fromAddress, network);
+    const balanceEth = await getNativeBalance(fromAddress, network);
     isAffordable = Number(balanceEth) >= Number(totalCostEth);
   }
 
@@ -100,7 +104,7 @@ export async function estimateGasFee(
 }
 
 /**
- * Signs and broadcasts a native ETH transfer on Sepolia using the sender's private key.
+ * Signs and broadcasts a native coin transfer using the sender's private key.
  * The key is only used in memory for this call and is not logged or persisted here.
  */
 export async function sendETH(
@@ -109,20 +113,27 @@ export async function sendETH(
   amountEth: string,
   network: WalletNetwork,
 ): Promise<SendEthResult> {
-  const chainId = getPublicClient(network).chain?.id ?? ENV.CHAIN_ID;
+  const { chain } = getChainConfig(network);
   if (!isAddress(toAddress)) {
     throw new Error('Invalid Ethereum address');
   }
 
-  const provider = new JsonRpcProvider(ENV.ALCHEMY_URL, chainId);
-  const wallet = new Wallet(privateKey.trim(), provider);
+  const normalizedKey = privateKey.trim();
+  const account = privateKeyToAccount(
+    (normalizedKey.startsWith('0x') ? normalizedKey : `0x${normalizedKey}`) as Hex,
+  );
+  const walletClient = createWalletClient({
+    account,
+    chain,
+    transport: http(getRpcUrl(network)),
+  });
 
-  const transaction = await wallet.sendTransaction({
+  const txHash = await walletClient.sendTransaction({
     to: getAddress(toAddress),
     value: parseEther(amountEth),
   });
 
-  return { txHash: transaction.hash };
+  return { txHash };
 }
 
 /**

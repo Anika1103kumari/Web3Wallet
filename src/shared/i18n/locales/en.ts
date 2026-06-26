@@ -123,6 +123,8 @@ export default {
     system: 'System',
     wallet: 'Wallet',
     security: 'Security',
+    accounts: 'Accounts',
+    importAccount: 'Import wallet',
     network: 'Network',
     about: 'About',
     version: 'Version',

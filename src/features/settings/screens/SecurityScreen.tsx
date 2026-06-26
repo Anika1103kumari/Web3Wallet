@@ -5,23 +5,20 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { SettingsStackParamList } from '@app/navigation/types';
-import { deleteWallet } from '@services/keychain';
+import { deleteAccountKey, deleteWallet } from '@services/keychain';
 import { getChainConfig } from '@shared/chains/config';
+import { SUPPORTED_NETWORKS } from '@shared/chains/types';
 import { AppText } from '@shared/components/ui/AppText';
 import { Button } from '@shared/components/ui/Button';
 import { useT } from '@shared/i18n';
-import {
-  useWalletStore,
-  type WalletNetwork,
-} from '@shared/stores/walletStore';
+import { useAccountsStore } from '@shared/stores/accountsStore';
+import { useWalletStore } from '@shared/stores/walletStore';
 import { useAppTheme } from '@shared/theme/useAppTheme';
 
 type SecurityNavigation = NativeStackNavigationProp<
   SettingsStackParamList,
   'Security'
 >;
-
-const NETWORKS: WalletNetwork[] = ['sepolia', 'mainnet'];
 
 export function SecurityScreen() {
   const navigation = useNavigation<SecurityNavigation>();
@@ -32,6 +29,8 @@ export function SecurityScreen() {
   const switchNetwork = useWalletStore(state => state.switchNetwork);
   const lock = useWalletStore(state => state.lock);
   const clearWallet = useWalletStore(state => state.clearWallet);
+  const accounts = useAccountsStore(state => state.accounts);
+  const clearAccounts = useAccountsStore(state => state.clearAccounts);
   const [isResetting, setIsResetting] = useState(false);
 
   const themedStyles = useMemo(
@@ -46,11 +45,16 @@ export function SecurityScreen() {
           marginBottom: 12,
         },
         networkButton: {
-          flex: 1,
-          paddingVertical: 12,
+          paddingVertical: 10,
+          paddingHorizontal: 12,
           borderRadius: tokens.radius.md,
           alignItems: 'center',
           borderWidth: 1,
+        },
+        networkGrid: {
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 8,
         },
         networkActive: {
           backgroundColor: tokens.colors.accentGlow,
@@ -83,8 +87,17 @@ export function SecurityScreen() {
   const performReset = async () => {
     setIsResetting(true);
     try {
+      // Delete all per-account keys (best effort)
+      await Promise.all(
+        accounts.map(a =>
+          deleteAccountKey(a.id).catch(() => {
+            // ignore
+          }),
+        ),
+      );
       await deleteWallet();
       clearWallet();
+      clearAccounts();
       queryClient.clear();
     } catch {
       Alert.alert(t('common.error'), t('security.resetFailed'));
@@ -104,8 +117,8 @@ export function SecurityScreen() {
         <AppText variant="bodySmall" color="textSecondary" style={styles.hint}>
           {t('security.networkHint')}
         </AppText>
-        <View style={styles.networkRow}>
-          {NETWORKS.map(net => {
+        <View style={[styles.networkRow, themedStyles.networkGrid]}>
+          {SUPPORTED_NETWORKS.map(net => {
             const active = network === net;
             const label = getChainConfig(net).label;
             return (

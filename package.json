@@ -4,13 +4,19 @@
   "private": true,
   "scripts": {
     "android": "react-native run-android",
+    "android:release": "NODE_BINARY=$(node scripts/resolve-node-binary.js) sh -c 'cd android && NODE_BINARY=\"$NODE_BINARY\" ./gradlew assembleRelease'",
+    "android:bundle": "NODE_BINARY=$(node scripts/resolve-node-binary.js) sh -c 'cd android && NODE_BINARY=\"$NODE_BINARY\" ./gradlew bundleRelease'",
     "ios": "react-native run-ios -- -allowProvisioningUpdates",
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
     "prestart": "node scripts/check-node-version.js",
     "preandroid": "node scripts/check-node-version.js",
-    "preios": "node scripts/check-node-version.js"
+    "preandroid:release": "node scripts/check-node-version.js",
+    "preandroid:bundle": "node scripts/check-node-version.js",
+    "preios": "node scripts/check-node-version.js",
+    "postinstall": "node scripts/patch-gradle-node.js && node scripts/resolve-node-binary.js --write-properties",
+    "clean:android-native": "node scripts/clean-android-native.js"
   },
   "dependencies": {
     "@craftzdog/react-native-buffer": "^6.1.2",
@@ -22,7 +28,6 @@
     "@scure/bip32": "^2.2.0",
     "@tanstack/react-query": "5.90.2",
     "bip39": "^3.1.0",
-    "ethers": "^6.16.0",
     "i18next": "^26.2.0",
     "react": "19.2.3",
     "react-i18next": "^17.0.8",
@@ -33,7 +38,6 @@
     "react-native-keychain": "^10.0.0",
     "react-native-localize": "^3.7.0",
     "react-native-qrcode-svg": "^6.3.21",
-    "react-native-quick-base64": "3.0.0",
     "react-native-reanimated": "4.3.1",
     "react-native-safe-area-context": "5.5.2",
     "react-native-screens": "4.25.0",

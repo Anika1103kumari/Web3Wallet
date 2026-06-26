@@ -53,6 +53,9 @@ buck-out/
 # Bundle artifact
 *.jsbundle
 
+# Pre-bundled JS in Android assets (release builds generate their own)
+android/app/src/main/assets/index.android.bundle
+
 # Ruby / CocoaPods
 /ios/Pods/
 /ios/Podfile.lock
@@ -80,6 +83,9 @@ android/app/build/intermediates/
 .env
 .env.*
 !.env.example
+
+# Local Node path for Gradle (Android Studio does not load nvm PATH)
+android/node-binary.properties
 
 # Local size-analysis outputs (scripts/analyze-app-size.sh)
 scripts/.out-*.txt

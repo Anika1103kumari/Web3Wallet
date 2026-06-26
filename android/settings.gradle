@@ -8,6 +8,13 @@ plugins {
 
 apply from: new File(settingsDir, "node_path.gradle")
 
+def nodeExec = nodeExecutable as String
+
+gradle.beforeProject { project ->
+    project.ext.nodeExecutable = nodeExec
+    project.ext.REACT_NATIVE_NODE_MODULES_DIR = REACT_NATIVE_NODE_MODULES_DIR
+}
+
 extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
     ex.autolinkLibrariesFromCommand(
             [

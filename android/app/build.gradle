@@ -1,3 +1,7 @@
+// Reanimated/Worklets resolve react-native via the app project ext (not rootProject).
+// Avoids Gradle invoking bare `node`, which Android Studio cannot find without nvm PATH.
+ext.REACT_NATIVE_NODE_MODULES_DIR = new File(rootDir, "../node_modules/react-native").absolutePath
+
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
@@ -59,7 +63,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -73,6 +77,9 @@ def enableProguardInReleaseBuilds = false
  * this variant is about 6MiB larger per architecture than default.
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+
+// ABI splits are for APK sideloads only; Play Store AAB handles per-device ABI delivery.
+def isBundleBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -104,7 +111,18 @@ android {
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            shrinkResources enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    // One APK per CPU arch for assembleRelease (not used for bundleRelease / Play Store AAB).
+    splits {
+        abi {
+            enable !isBundleBuild
+            reset()
+            include "armeabi-v7a", "arm64-v8a"
+            universalApk false
         }
     }
 }

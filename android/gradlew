@@ -88,6 +88,29 @@ APP_BASE_NAME=${0##*/}
 # Discard cd standard output in case $CDPATH is set (https://github.com/gradle/gradle/issues/25036)
 APP_HOME=$( cd -P "${APP_HOME:-./}" > /dev/null && printf '%s\n' "$PWD" ) || exit
 
+# Ensure bare `node` resolves for Reanimated/Worklets Gradle scripts (nvm-safe).
+export PATH="$APP_HOME/bin:$PATH"
+
+# Android Studio / Gradle do not load nvm/fnm shell profiles.
+# Pick the newest nvm Node >= 22.11 (Metro 0.84 / RN 0.85 require Node 22+).
+if [ -z "$NODE_BINARY" ] && [ -d "$HOME/.nvm/versions/node" ]; then
+    for _ver_dir in $(ls -1 "$HOME/.nvm/versions/node" 2>/dev/null | sort -t. -k1.2,1nr -k2,2nr -k3,3nr); do
+        _candidate="$HOME/.nvm/versions/node/$_ver_dir/bin/node"
+        if [ ! -x "$_candidate" ]; then
+            continue
+        fi
+        _ver="${_ver_dir#v}"
+        _major=$(echo "$_ver" | cut -d. -f1)
+        _minor=$(echo "$_ver" | cut -d. -f2)
+        if [ "$_major" -gt 22 ] || { [ "$_major" -eq 22 ] && [ "$_minor" -ge 11 ]; }; then
+            PATH="$(dirname "$_candidate"):$PATH"
+            export PATH
+            export NODE_BINARY="$_candidate"
+            break
+        fi
+    done
+fi
+
 # Use the maximum available, or set MAX_FD != -1 to use that value.
 MAX_FD=maximum
 

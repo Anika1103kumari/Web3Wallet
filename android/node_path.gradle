@@ -3,6 +3,43 @@
  * Override via NODE_BINARY env var or android/node-binary.properties (gitignored).
  */
 
+def meetsNodeEngine(String version) {
+    if (version == null || version.isEmpty()) {
+        return false
+    }
+    def cleaned = version.startsWith("v") ? version.substring(1) : version
+    def parts = cleaned.tokenize('.')
+    def major = parts.size() > 0 ? parts[0].toInteger() : 0
+    def minor = parts.size() > 1 ? parts[1].toInteger() : 0
+    if (major > 22) {
+        return true
+    }
+    if (major < 22) {
+        return false
+    }
+    return minor >= 11
+}
+
+def nodeVersionAt(String binary) {
+    try {
+        def proc = [binary, "-p", "process.versions.node"].execute()
+        proc.waitFor()
+        if (proc.exitValue() != 0) {
+            return null
+        }
+        return proc.text.trim()
+    } catch (Exception ignored) {
+        return null
+    }
+}
+
+def isUsableNode(String binary) {
+    if (binary == null || binary.isEmpty() || binary == "node") {
+        return false
+    }
+    return meetsNodeEngine(nodeVersionAt(binary))
+}
+
 def parseNodeFromEnvFile(File envFile) {
     if (!envFile.exists()) {
         return null
@@ -20,7 +57,7 @@ def parseNodeFromEnvFile(File envFile) {
 
 def findNodeBinary() {
     def fromEnv = System.getenv("NODE_BINARY")
-    if (fromEnv != null && !fromEnv.isEmpty()) {
+    if (isUsableNode(fromEnv)) {
         return fromEnv
     }
 
@@ -29,23 +66,30 @@ def findNodeBinary() {
         def props = new Properties()
         localProps.withInputStream { props.load(it) }
         def configured = props.getProperty("nodeBinary")
-        if (configured != null && !configured.isEmpty()) {
+        if (isUsableNode(configured)) {
             return configured
         }
     }
 
     def fromXcodeLocal = parseNodeFromEnvFile(new File(rootDir, "../ios/.xcode.env.local"))
-    if (fromXcodeLocal != null) {
+    if (isUsableNode(fromXcodeLocal)) {
         return fromXcodeLocal
     }
 
     def nvmRoot = new File(System.getProperty("user.home"), ".nvm/versions/node")
     if (nvmRoot.isDirectory()) {
-        def versions = nvmRoot.listFiles()?.findAll { it.isDirectory() }?.sort()?.reverse()
-        if (versions != null && !versions.isEmpty()) {
-            def candidate = new File(versions[0], "bin/node")
-            if (candidate.exists()) {
-                return candidate.absolutePath
+        def versions = nvmRoot.listFiles()?.findAll { it.isDirectory() }?.sort { a, b ->
+            def parse = { name ->
+                name.name.replaceFirst(/^v/, "").tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 }
+            }
+            parse(b) <=> parse(a)
+        }
+        if (versions != null) {
+            for (def versionDir : versions) {
+                def candidate = new File(versionDir, "bin/node")
+                if (isUsableNode(candidate.absolutePath)) {
+                    return candidate.absolutePath
+                }
             }
         }
     }
@@ -53,21 +97,26 @@ def findNodeBinary() {
     def fnmRoot = new File(System.getProperty("user.home"), ".local/share/fnm/node-versions")
     if (fnmRoot.isDirectory()) {
         def versions = fnmRoot.listFiles()?.findAll { it.isDirectory() }?.sort()?.reverse()
-        if (versions != null && !versions.isEmpty()) {
-            def candidate = new File(versions[0], "installation/bin/node")
-            if (candidate.exists()) {
-                return candidate.absolutePath
+        if (versions != null) {
+            for (def versionDir : versions) {
+                def candidate = new File(versionDir, "installation/bin/node")
+                if (isUsableNode(candidate.absolutePath)) {
+                    return candidate.absolutePath
+                }
             }
         }
     }
 
     for (def candidate in ["/opt/homebrew/bin/node", "/usr/local/bin/node"]) {
-        if (new File(candidate).exists()) {
+        if (isUsableNode(candidate)) {
             return candidate
         }
     }
 
-    return "node"
+    throw new GradleException(
+        "[Web3Wallet] Node.js >=22.11.0 is required for Android builds. " +
+        "Run: nvm install 22 && nvm use 22 && npm run postinstall"
+    )
 }
 
 ext {

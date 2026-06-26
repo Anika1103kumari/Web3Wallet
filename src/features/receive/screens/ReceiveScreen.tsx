@@ -4,6 +4,8 @@ import QRCode from 'react-native-qrcode-svg';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 
 import { AppText, Button, FlowScreen, SurfaceCard } from '@shared/components/ui';
+import { getChainConfig } from '@shared/chains/config';
+import { useActiveAccount } from '@shared/stores/accountsStore';
 import { useWalletStore } from '@shared/stores/walletStore';
 import { spacing } from '@shared/theme/tokens';
 import { useAppTheme } from '@shared/theme/useAppTheme';
@@ -15,9 +17,12 @@ const HAPTIC_OPTIONS = {
 
 export function ReceiveScreen() {
   const { tokens } = useAppTheme();
-  const address = useWalletStore(state => state.address);
+  const active = useActiveAccount();
+  const address = active?.address ?? null;
   const network = useWalletStore(state => state.network);
-  const networkLabel = network === 'mainnet' ? 'Ethereum' : 'Sepolia';
+  const chain = getChainConfig(network);
+  const networkLabel = chain.label;
+  const nativeSymbol = chain.nativeSymbol;
 
   const handleCopyAddress = () => {
     if (!address) {
@@ -47,12 +52,12 @@ export function ReceiveScreen() {
       }
       bottomSlot={
         <AppText variant="caption" color="textMutedOnSheet" align="center">
-          Only send ETH on {networkLabel}. Other assets may be lost.
+          Only send {nativeSymbol} on {networkLabel}. Other assets may be lost.
         </AppText>
       }>
       <SurfaceCard style={styles.qrCard}>
         <AppText variant="caption" color="textMutedOnSheet" align="center">
-          Scan to send ETH to this wallet
+          Scan to send {nativeSymbol} to this wallet
         </AppText>
         <View
           style={[
