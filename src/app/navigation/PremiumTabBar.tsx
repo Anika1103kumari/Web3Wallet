@@ -2,23 +2,38 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-function shouldHideTabBar(state: BottomTabBarProps['state']): boolean {
-  const tab = state.routes[state.index];
-  if (tab.name !== 'Home') {
-    return false;
-  }
-  const stack = tab.state;
-  if (!stack || stack.index === undefined) {
-    return false;
-  }
-  const focused = stack.routes[stack.index]?.name;
-  return focused !== undefined && focused !== 'HomeMain';
-}
-
+import { FLOATING_TAB_BAR_BOTTOM_GAP } from '@app/navigation/tabBarLayout';
 import { TabBarIcon } from '@shared/components/ui/TabBarIcon';
 import { useAppTheme } from '@shared/theme/useAppTheme';
 
 type TabKey = 'home' | 'card' | 'settings' | 'menu';
+
+/** Hide the floating bar on nested stack screens (Send, Security, …). */
+function shouldHideTabBar(state: BottomTabBarProps['state']): boolean {
+  const tab = state.routes[state.index];
+  const stack = tab.state as
+    | { index?: number; routes: Array<{ name: string }> }
+    | undefined;
+
+  if (!stack || stack.index === undefined) {
+    return false;
+  }
+
+  const focused = stack.routes[stack.index]?.name;
+  if (focused === undefined) {
+    return false;
+  }
+
+  if (tab.name === 'Home') {
+    return focused !== 'HomeMain';
+  }
+
+  if (tab.name === 'Settings') {
+    return focused !== 'SettingsMain';
+  }
+
+  return false;
+}
 
 export function PremiumTabBar({ state, navigation }: BottomTabBarProps) {
   const { tokens } = useAppTheme();
@@ -38,9 +53,8 @@ export function PremiumTabBar({ state, navigation }: BottomTabBarProps) {
       key: 'home',
       focused: homeFocused,
       onPress: () => {
-        if (!homeFocused) {
-          navigation.navigate('Home');
-        }
+        // Always land on Home root so nested Send/History never "stick" across tabs.
+        navigation.navigate('Home', { screen: 'HomeMain' });
       },
     },
     {
@@ -52,20 +66,21 @@ export function PremiumTabBar({ state, navigation }: BottomTabBarProps) {
       key: 'settings',
       focused: settingsFocused,
       onPress: () => {
-        if (!settingsFocused) {
-          navigation.navigate('Settings');
-        }
+        // Always land on Settings hub — never reopen Import Token / nested screens.
+        navigation.navigate('Settings', { screen: 'SettingsMain' });
       },
     },
     {
       key: 'menu',
       focused: false,
-      onPress: () => navigation.navigate('Home', { screen: 'Send' }),
+      onPress: () => navigation.navigate('Home', { screen: 'Swap' }),
     },
   ];
 
   return (
-    <View style={[styles.outer, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+    <View
+      style={[styles.outer, { paddingBottom: insets.bottom + FLOATING_TAB_BAR_BOTTOM_GAP }]}
+      pointerEvents="box-none">
       <View
         style={[
           styles.pill,

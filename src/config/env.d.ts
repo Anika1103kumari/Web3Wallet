@@ -6,4 +6,6 @@ declare module '@env' {
   export const BSC_RPC_URL: string;
   export const BSC_TESTNET_RPC_URL: string;
   export const COINGECKO_URL: string;
+  export const WALLETCONNECT_PROJECT_ID: string;
+  export const ZEROX_API_KEY: string;
 }

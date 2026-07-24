@@ -5,6 +5,7 @@ import { WalletBootstrapGate } from '@app/bootstrap/WalletBootstrapGate';
 import { RootNavigator } from '@app/navigation/RootNavigator';
 import { AppProviders } from '@app/providers/AppProviders';
 import { useAppLock } from '@features/security/hooks/useAppLock';
+import { useWalletConnectBootstrap } from '@features/walletConnect/hooks/useWalletConnectBootstrap';
 import { useAppTheme } from '@shared/theme/useAppTheme';
 
 enableScreens(process.env.NODE_ENV !== 'test');
@@ -32,6 +33,7 @@ export function AppRoot() {
 
 function ThemedShell() {
   useAppLock();
+  useWalletConnectBootstrap();
 
   return (
     <>

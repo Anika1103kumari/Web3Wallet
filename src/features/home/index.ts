@@ -1,1 +1,1 @@
-export { HomeScreen } from '@features/home/screens/HomeScreen';
+export { Home } from '@features/home/screens/Home';

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { useWalletStore } from '@shared/stores/walletStore';
+import { consumeSkipNextAppLock } from '@shared/utils/appLockBypass';
 
 /**
  * Locks the wallet when the app goes to the background.
@@ -25,7 +26,10 @@ export function useAppLock(): void {
           nextState === 'background' || nextState === 'inactive';
 
         if (wasActive && goingToBackground) {
-          lock();
+          // e.g. Open Settings for camera — don't lock over the permission flow
+          if (!consumeSkipNextAppLock()) {
+            lock();
+          }
         }
 
         appState.current = nextState;

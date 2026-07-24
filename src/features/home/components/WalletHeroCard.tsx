@@ -12,6 +12,11 @@ type WalletHeroCardProps = {
   networkLabel: string;
   isLoading: boolean;
   onEditPress: () => void;
+  /** e.g. "+2.4%" */
+  changeDisplay?: string;
+  /** Drives change color when provided. */
+  change24hPercent?: number | null;
+  offlineHint?: boolean;
 };
 
 export function WalletHeroCard({
@@ -21,13 +26,22 @@ export function WalletHeroCard({
   networkLabel,
   isLoading,
   onEditPress,
+  changeDisplay,
+  change24hPercent,
+  offlineHint,
 }: WalletHeroCardProps) {
   const { t } = useT();
   const { tokens, isDark } = useAppTheme();
 
-  // Dark mock: lime top-left → forest bottom-right. Light: forest → lime (left-right).
   const gradX2 = isDark ? '100%' : '100%';
   const gradY2 = isDark ? '100%' : '0%';
+
+  const changeColor =
+    change24hPercent == null
+      ? tokens.colors.walletCardTextMuted
+      : change24hPercent >= 0
+        ? '#E8FFB0'
+        : '#FFB4B4';
 
   return (
     <View style={[styles.wrap, tokens.shadows.card]}>
@@ -66,6 +80,15 @@ export function WalletHeroCard({
                   {balanceDisplay}
                 </AppText>
               )}
+              {changeDisplay && !isLoading ? (
+                <AppText
+                  variant="caption"
+                  weight="semibold"
+                  style={{ color: changeColor, marginTop: 4 }}>
+                  {changeDisplay} (24h)
+                  {offlineHint ? ' · offline' : ''}
+                </AppText>
+              ) : null}
             </View>
             <View style={styles.networkBadge}>
               <View style={styles.mcCircles}>
@@ -104,7 +127,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   card: {
-    height: 176,
+    height: 188,
     borderRadius: 28,
     overflow: 'hidden',
   },

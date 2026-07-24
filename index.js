@@ -1,6 +1,9 @@
+import '@walletconnect/react-native-compat';
 import 'react-native-get-random-values';
 import './src/config/env/index';
-import {Buffer} from '@craftzdog/react-native-buffer';
+import { Buffer } from 'buffer';
+
+// bip39 / @scure / WalletConnect need Node Buffer; pure-JS polyfill (no native QuickBase64).
 global.Buffer = Buffer;
 
 /**

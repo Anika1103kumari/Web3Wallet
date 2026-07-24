@@ -3,9 +3,10 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import type { RootStackParamList } from '@app/navigation/types';
+import { navigationRef } from '@app/navigation/navigationRef';
 import { MainTabNavigator } from '@app/navigation/MainTabNavigator';
 import { OnboardingNavigator } from '@app/navigation/OnboardingNavigator';
-import { LockScreen } from '@features/security/screens/LockScreen';
+import { Lock } from '@features/security/screens/Lock';
 import { useWalletStore } from '@shared/stores/walletStore';
 import { useAppTheme } from '@shared/theme/useAppTheme';
 
@@ -17,7 +18,7 @@ export function RootNavigator() {
   const isLocked = useWalletStore(state => state.isLocked);
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
@@ -33,7 +34,7 @@ export function RootNavigator() {
       {/* Covers the app until user passes biometric unlock */}
       {isWalletCreated && isLocked ? (
         <View style={styles.lockOverlay}>
-          <LockScreen />
+          <Lock />
         </View>
       ) : null}
     </NavigationContainer>

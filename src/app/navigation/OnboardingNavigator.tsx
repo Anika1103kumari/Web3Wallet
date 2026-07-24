@@ -1,9 +1,9 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import type { OnboardingStackParamList } from '@app/navigation/types';
-import { CreateWalletScreen } from '@features/onboarding/screens/CreateWalletScreen';
-import { ImportWalletScreen } from '@features/onboarding/screens/ImportWalletScreen';
-import { WelcomeScreen } from '@features/onboarding/screens/WelcomeScreen';
+import { CreateWallet } from '@features/onboarding/screens/CreateWallet';
+import { ImportWallet } from '@features/onboarding/screens/ImportWallet';
+import { Welcome } from '@features/onboarding/screens/Welcome';
 
 const Stack = createNativeStackNavigator<OnboardingStackParamList>();
 
@@ -12,9 +12,9 @@ export function OnboardingNavigator() {
     <Stack.Navigator
       initialRouteName="Welcome"
       screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Welcome" component={WelcomeScreen} />
-      <Stack.Screen name="CreateWallet" component={CreateWalletScreen} />
-      <Stack.Screen name="ImportWallet" component={ImportWalletScreen} />
+      <Stack.Screen name="Welcome" component={Welcome} />
+      <Stack.Screen name="CreateWallet" component={CreateWallet} />
+      <Stack.Screen name="ImportWallet" component={ImportWallet} />
     </Stack.Navigator>
   );
 }

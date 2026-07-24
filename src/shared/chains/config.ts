@@ -116,3 +116,13 @@ export function getExplorerTxLink(network: WalletNetwork, txHash: string): strin
   const base = getChainConfig(network).explorerTxUrl;
   return `${base}${txHash}`;
 }
+
+/** Builds an explorer link for an address. */
+export function getExplorerAddressLink(
+  network: WalletNetwork,
+  address: string,
+): string {
+  const txBase = getChainConfig(network).explorerTxUrl;
+  const addressBase = txBase.replace(/\/tx\/?$/, '/address/');
+  return `${addressBase}${address}`;
+}
